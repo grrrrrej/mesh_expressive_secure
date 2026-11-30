@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
+import java.io.IOException
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -31,7 +32,7 @@ data class GitHubReleaseInfo(
 class GitHubUpdateManager {
 
     companion object {
-        private const val GITHUB_REPO = "ametistik1337/mesh_expressive"
+        private const val GITHUB_REPO = "grrrrrej/mesh_expressive_secure"
         private const val PARALLEL_CHUNKS = 6
         private const val MIN_PARALLEL_BYTES = 1024L * 1024L
         private const val BUFFER_SIZE = 32 * 1024
@@ -47,11 +48,17 @@ class GitHubUpdateManager {
             .connectionPool(ConnectionPool(8, 2, TimeUnit.MINUTES))
             .followRedirects(true)
             .followSslRedirects(true)
+            .addNetworkInterceptor { chain ->
+                val request = chain.request()
+                if (!GitHubUrlValidator.isAllowed(request.url.toString())) {
+                    throw IOException("Blocked untrusted update URL")
+                }
+                chain.proceed(request)
+            }
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
     }
-
     suspend fun checkForUpdates(): GitHubReleaseInfo? = withContext(Dispatchers.IO) {
         try {
             val url = URL("https://api.github.com/repos/$GITHUB_REPO/releases/latest")
