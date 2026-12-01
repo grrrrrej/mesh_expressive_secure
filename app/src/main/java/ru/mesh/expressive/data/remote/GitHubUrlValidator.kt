@@ -14,6 +14,10 @@ internal object GitHubUrlValidator {
 
     fun isAllowed(url: String): Boolean {
         val parsed = url.toHttpUrlOrNull() ?: return false
-        return parsed.scheme == "https" && parsed.host in allowedHosts
+        return parsed.scheme == "https" &&
+            parsed.port == 443 &&
+            parsed.username.isEmpty() &&
+            parsed.password.isEmpty() &&
+            parsed.host in allowedHosts
     }
 }
